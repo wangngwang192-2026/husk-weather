@@ -11,10 +11,25 @@ workflows:
           xcodebuild -downloadComponent MetalToolchain
       - name: deps
         script: |
-          brew install meson ninja pkg-config xcodegen qemu rustup || true
-          rustup-init -y --default-toolchain stable || true
+          set -ex
+          brew install meson ninja pkg-config xcodegen qemu || true
+          # brew's rustup formula does not reliably put cargo on PATH in
+          # Codemagic's non-interactive shells (previous build: QEMU passed,
+          # then "cargo: command not found" in build_rppairing_ios.sh, masked
+          # by `|| true`). Use the official rustup installer and fail loudly.
+          if [ ! -x "$HOME/.cargo/bin/cargo" ]; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+          fi
           export PATH="$HOME/.cargo/bin:$PATH"
-          rustup target add aarch64-apple-ios || true
+          # Persist PATH for later script steps (each step is a fresh shell).
+          if [ -n "${CM_ENV:-}" ]; then
+            echo "PATH=$HOME/.cargo/bin:$PATH" >> "$CM_ENV"
+          fi
+          which cargo
+          cargo --version
+          rustc --version
+          rustup target add aarch64-apple-ios
+          rustup target list --installed | grep -x aarch64-apple-ios
           python3 -m pip install --break-system-packages pyyaml || true
       - name: ps4 lib
         script: |
@@ -24,7 +39,10 @@ workflows:
           cp /tmp/Payload/Husk.app/Frameworks/libhuskps4.dylib "$CM_BUILD_DIR/build/ios-arm64/lib/"
       - name: build
         script: |
+          set -ex
           export PATH="$HOME/.cargo/bin:$PATH"
+          which cargo
+          cargo --version
           ./scripts/ci_build.sh "$CM_BUILD_DIR/build/Weather.ipa"
           ls -lh build/Weather.ipa
     artifacts:
