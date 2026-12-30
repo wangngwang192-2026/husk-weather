@@ -6,6 +6,9 @@ workflows:
     environment:
       xcode: latest
     scripts:
+      - name: metal toolchain
+        script: |
+          xcodebuild -downloadComponent MetalToolchain
       - name: deps
         script: |
           brew install meson ninja pkg-config xcodegen qemu rustup || true
