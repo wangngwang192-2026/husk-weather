@@ -48,7 +48,22 @@ export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig:$PREFIX/share/pkgconfig"
 unset PKG_CONFIG_PATH
 
 banner() { printf '\n\033[0;32m=== %s ===\033[0m\n' "$*"; }
-fail()   { printf '\033[0;31m[FAIL] %s (see %s)\033[0m\n' "$1" "$2"; exit 1; }
+# CI only shows stdout, and build/logs/ is not uploaded by default, so a bare
+# "see qemu.log" hides the actual error. Dump the error lines plus the tail
+# of the log right here (FAIL_TAIL overrides the line count).
+fail() {
+    printf '\033[0;31m[FAIL] %s (see %s)\033[0m\n' "$1" "$2"
+    if [ -f "$2" ]; then
+        echo "----- error lines in $2 -----"
+        grep -a -i -E 'error:|FAILED:|ERROR|fatal error|undefined symbols|ld: |Killed|signal' "$2" | tail -n 50 || true
+        echo "----- tail -n ${FAIL_TAIL:-300} $2 -----"
+        tail -n "${FAIL_TAIL:-300}" "$2"
+        echo "----- end of $2 -----"
+    else
+        echo "(log file $2 does not exist)"
+    fi
+    exit 1
+}
 
 done_stage() { [ -f "$STAMPS/$1" ]; }
 mark_stage() { touch "$STAMPS/$1"; }
@@ -232,6 +247,11 @@ STAGES=("$@")
 
 echo "HUSK build: PREFIX=$PREFIX"
 echo "            SDK=$SDKROOT ($SDKVERSION), min=$SDKMINVER, ncpu=$NCPU"
+# Toolchain versions up front: QEMU 10.0.12-utm predates current Xcode, so
+# when a stage dies in CI the first question is always "which clang/meson".
+echo "            $(xcodebuild -version 2>/dev/null | tr '\n' ' ')"
+echo "            $($(xcrun --sdk $SDK --find clang) --version 2>/dev/null | head -1)"
+echo "            meson $(meson --version 2>/dev/null), ninja $(ninja --version 2>/dev/null), $(python3 --version 2>&1), pkg-config $(pkg-config --version 2>/dev/null)"
 for s in "${STAGES[@]}"; do "stage_$s"; done
 banner "build complete"
 ls -la "$PREFIX/lib" 2>/dev/null | head -20

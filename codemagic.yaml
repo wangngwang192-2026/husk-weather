@@ -29,3 +29,6 @@ workflows:
           ls -lh build/Weather.ipa
     artifacts:
       - build/Weather.ipa
+      # Stage logs (qemu.log etc.) so a failed build is diagnosable from the
+      # Codemagic UI instead of dying with only "[FAIL] qemu (see ...log)".
+      - build/logs/*.log

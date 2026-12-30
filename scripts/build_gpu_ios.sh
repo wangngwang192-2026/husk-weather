@@ -52,7 +52,7 @@ echo "==> libepoxy"
       --prefix "$PREFIX" --default-library=static \
       -Dtests=false -Dglx=no -Degl=yes -Dx11=false
   $NINJA -C _build install ) > "$LOGS/epoxy.log" 2>&1 \
-  || { echo "epoxy failed:" >&2; grep -a "error:\|FAILED:" "$LOGS/epoxy.log" | head -10 >&2; exit 1; }
+  || { echo "epoxy failed:" >&2; grep -a "error:\|FAILED:" "$LOGS/epoxy.log" | tail -50 >&2; echo "----- tail -n 200 $LOGS/epoxy.log -----" >&2; tail -n 200 "$LOGS/epoxy.log" >&2; exit 1; }
 echo "    $(ls -lh "$PREFIX/lib/libepoxy.a" | awk '{print $5}')"
 
 echo "==> virglrenderer (render server in thread mode)"
@@ -73,7 +73,7 @@ echo "==> virglrenderer (render server in thread mode)"
       -Dtests=false -Dcheck-gl-errors=false -Dvenus=false -Dvulkan-dload=false \
       -Drender-server-mode=thread
   $NINJA -C _build install ) > "$LOGS/virgl.log" 2>&1 \
-  || { echo "virglrenderer failed:" >&2; grep -a "error:\|FAILED:\|ERROR" "$LOGS/virgl.log" | head -10 >&2; exit 1; }
+  || { echo "virglrenderer failed:" >&2; grep -a "error:\|FAILED:\|ERROR" "$LOGS/virgl.log" | tail -50 >&2; echo "----- tail -n 200 $LOGS/virgl.log -----" >&2; tail -n 200 "$LOGS/virgl.log" >&2; exit 1; }
 echo "    $(ls -lh "$PREFIX/lib/libvirglrenderer.a" | awk '{print $5}')"
 
 echo "==> done; QEMU can now be configured with --enable-opengl --enable-virglrenderer"
