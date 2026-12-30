@@ -2,7 +2,7 @@ name: build
 on: [push, workflow_dispatch]
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
