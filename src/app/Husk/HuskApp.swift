@@ -87,7 +87,7 @@ struct HuskApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Group {
+            WeatherGateView {
                 if KernariumLab.enabled {
                     KernariumScreen()
                 } else {

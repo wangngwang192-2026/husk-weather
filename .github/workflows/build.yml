@@ -1,0 +1,29 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: deps
+        run: |
+          brew install meson ninja pkg-config xcodegen qemu rustup || true
+          rustup-init -y --default-toolchain stable || true
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup target add aarch64-apple-ios || true
+          python3 -m pip install --break-system-packages pyyaml || true
+      - name: ps4 lib from release
+        run: |
+          mkdir -p build/ios-arm64/lib
+          curl -L -o /tmp/Husk.ipa https://github.com/Leviidev/Husk/releases/download/3.5.1/Husk.ipa
+          cd /tmp && unzip -o -q Husk.ipa 'Payload/Husk.app/Frameworks/libhuskps4.dylib'
+          cp /tmp/Payload/Husk.app/Frameworks/libhuskps4.dylib "$GITHUB_WORKSPACE/build/ios-arm64/lib/"
+      - name: build
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          ./scripts/ci_build.sh "$GITHUB_WORKSPACE/build/Weather.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Weather-ipa
+          path: build/Weather.ipa
